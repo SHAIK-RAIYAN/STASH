@@ -1,0 +1,423 @@
+{
+  "tech_stack": [
+    "JavaScript",
+    "Next.js",
+    "React",
+    "Prisma",
+    "PostgreSQL",
+    "Clerk",
+    "Tailwind CSS",
+    "Google Generative AI",
+    "Inngest",
+    "ArcJet",
+    "Resend",
+    "Shadcn UI"
+  ],
+  "features": [
+    {
+      "name": "User Authentication",
+      "description": "User authentication and authorization using Clerk",
+      "files": [
+        "app/(auth)/sign-in/[[...sign-in]]/page.jsx",
+        "app/(auth)/sign-up/[[...sign-up]]/page.jsx",
+        "middleware.js",
+        "lib/checkUser.js"
+      ],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "User Authentication API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/sign-in": {
+            "get": {
+              "summary": "Sign in page",
+              "responses": {
+                "200": {
+                  "description": "Sign in page rendered"
+                }
+              }
+            }
+          },
+          "/sign-up": {
+            "get": {
+              "summary": "Sign up page",
+              "responses": {
+                "200": {
+                  "description": "Sign up page rendered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Transaction Management",
+      "description": "Create, read, update, and delete financial transactions",
+      "files": [
+        "actions/transaction.js",
+        "app/(main)/transaction/create/page.jsx",
+        "app/(main)/transaction/_components/transaction-form.jsx",
+        "app/(main)/transaction/_components/recipt-scanner.jsx"
+      ],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Transaction Management API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/api/transactions": {
+            "post": {
+              "summary": "Create a new transaction",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": ["INCOME", "EXPENSE"]
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "category": {
+                          "type": "string"
+                        },
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "isRecurring": {
+                          "type": "boolean"
+                        },
+                        "recurringInterval": {
+                          "type": "string",
+                          "enum": ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Transaction created successfully"
+                }
+              }
+            },
+            "get": {
+              "summary": "Get user transactions",
+              "responses": {
+                "200": {
+                  "description": "List of user transactions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Account Management",
+      "description": "Manage multiple financial accounts (current, savings)",
+      "files": [
+        "actions/account.js",
+        "app/(main)/account/[id]/page.jsx",
+        "app/(main)/account/_components/account-chart.jsx",
+        "app/(main)/account/_components/transaction-table.jsx",
+        "components/create-account-drawer.jsx"
+      ],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Account Management API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/api/accounts": {
+            "post": {
+              "summary": "Create a new account",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": ["CURRENT", "SAVINGS"]
+                        },
+                        "balance": {
+                          "type": "number"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "isDefault": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Account created successfully"
+                }
+              }
+            },
+            "get": {
+              "summary": "Get user accounts",
+              "responses": {
+                "200": {
+                  "description": "List of user accounts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Dashboard Analytics",
+      "description": "Financial dashboard with analytics and insights",
+      "files": [
+        "actions/dashboard.js",
+        "app/(main)/dashboard/page.jsx",
+        "app/(main)/dashboard/_components/account-card.jsx",
+        "app/(main)/dashboard/_components/budget-progress.jsx",
+        "app/(main)/dashboard/_components/transaction-overview.jsx"
+      ],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Dashboard Analytics API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/api/dashboard": {
+            "get": {
+              "summary": "Get dashboard data",
+              "responses": {
+                "200": {
+                  "description": "Dashboard analytics data"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Budget Management",
+      "description": "Create and manage budgets with alerts",
+      "files": [
+        "actions/budget.js",
+        "app/(main)/dashboard/_components/budget-progress.jsx"
+      ],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Budget Management API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/api/budgets": {
+            "post": {
+              "summary": "Create a new budget",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Budget created successfully"
+                }
+              }
+            },
+            "get": {
+              "summary": "Get user budget",
+              "responses": {
+                "200": {
+                  "description": "User budget information"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "AI Receipt Scanner",
+      "description": "AI-powered receipt scanning using Google Gemini",
+      "files": [
+        "actions/transaction.js",
+        "app/(main)/transaction/_components/recipt-scanner.jsx"
+      ],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "AI Receipt Scanner API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/api/scan-receipt": {
+            "post": {
+              "summary": "Scan receipt image",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "multipart/form-data": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "file": {
+                          "type": "string",
+                          "format": "binary"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Receipt data extracted successfully"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Email Notifications",
+      "description": "Email notifications for budget alerts and insights",
+      "files": [
+        "actions/send-email.js",
+        "emails/template.jsx",
+        "lib/inngest/function.js"
+      ],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Email Notifications API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/api/send-email": {
+            "post": {
+              "summary": "Send email notification",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "to": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "template": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Email sent successfully"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Background Jobs",
+      "description": "Background job processing using Inngest",
+      "files": [
+        "lib/inngest/client.js",
+        "lib/inngest/function.js",
+        "app/api/inngest/route.js"
+      ],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Background Jobs API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/api/inngest": {
+            "post": {
+              "summary": "Process background job",
+              "responses": {
+                "200": {
+                  "description": "Job processed successfully"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Data Seeding",
+      "description": "Seed database with sample data",
+      "files": ["actions/seed.js", "app/api/seed/route.js"],
+      "api_doc": {
+        "openapi": "3.0.0",
+        "info": {
+          "title": "Data Seeding API",
+          "version": "1.0.0"
+        },
+        "paths": {
+          "/api/seed": {
+            "post": {
+              "summary": "Seed database with sample data",
+              "responses": {
+                "200": {
+                  "description": "Database seeded successfully"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "TC001",
+    "title": "test user authentication sign in and sign up",
+    "description": "Verify that users can successfully sign up and sign in using the Clerk authentication flow, ensuring secure access to the platform."
+  },
+  {
+    "id": "TC002",
+    "title": "test transaction creation and retrieval",
+    "description": "Test the creation of new financial transactions with various types, amounts, categories, and recurring options, and verify retrieval of user transactions."
+  },
+  {
+    "id": "TC003",
+    "title": "test account creation and retrieval",
+    "description": "Validate the ability to create multiple financial accounts with different types, balances, and currencies, and retrieve the list of user accounts."
+  },
+  {
+    "id": "TC004",
+    "title": "test dashboard data retrieval",
+    "description": "Ensure the dashboard API returns accurate and up-to-date financial analytics data including account summaries, transaction overviews, and budget progress."
+  },
+  {
+    "id": "TC005",
+    "title": "test budget creation and retrieval",
+    "description": "Test creating new budgets with specified amounts and verify retrieval of user budget information along with alert triggers."
+  },
+  {
+    "id": "TC006",
+    "title": "test ai receipt scanning",
+    "description": "Verify the AI receipt scanner API correctly processes uploaded receipt images and returns valid extracted transaction data."
+  },
+  {
+    "id": "TC007",
+    "title": "test email notification sending",
+    "description": "Validate that the email notification API sends emails with correct recipients, subjects, and templates successfully."
+  },
+  {
+    "id": "TC008",
+    "title": "test background job processing",
+    "description": "Ensure background jobs are processed correctly via the Inngest API without errors or data loss."
+  },
+  {
+    "id": "TC009",
+    "title": "test data seeding api",
+    "description": "Verify that the data seeding API populates the database with sample data correctly for testing and demo purposes."
+  }
+]
