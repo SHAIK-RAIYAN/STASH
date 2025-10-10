@@ -5,8 +5,9 @@ import { TransactionTable } from "../_components/transaction-table";
 import { notFound } from "next/navigation";
 import { AccountChart } from "../_components/account-chart";
 
-export default async function AccountPage({ params }) {
-  const accountData = await getAccountWithTransactions(params.id);
+export default async function AccountPage(props) {
+  const p = await props.params;
+  const accountData = await getAccountWithTransactions(p.id);
 
   if (!accountData) {
     notFound();
@@ -29,7 +30,7 @@ export default async function AccountPage({ params }) {
 
         <div className="text-right pb-2">
           <div className="text-xl sm:text-2xl font-bold">
-            ${parseFloat(account.balance).toFixed(2)}
+            ₹{parseFloat(account.balance).toFixed(2)}
           </div>
           <p className="text-sm text-muted-foreground">
             {account._count.transactions} Transactions
@@ -39,15 +40,17 @@ export default async function AccountPage({ params }) {
 
       {/* Chart Section */}
       <Suspense
-        fallback={<BarLoader className="mt-4" width={"100%"} color="#9333ea" />}
-      >
+        fallback={
+          <BarLoader className="mt-4" width={"100%"} color="#9333ea" />
+        }>
         <AccountChart transactions={transactions} />
       </Suspense>
 
       {/* Transactions Table */}
       <Suspense
-        fallback={<BarLoader className="mt-4" width={"100%"} color="#9333ea" />}
-      >
+        fallback={
+          <BarLoader className="mt-4" width={"100%"} color="#9333ea" />
+        }>
         <TransactionTable transactions={transactions} />
       </Suspense>
     </div>

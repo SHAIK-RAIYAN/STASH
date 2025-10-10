@@ -48,6 +48,8 @@ export async function getUserAccounts() {
     return serializedAccounts;
   } catch (error) {
     console.error(error.message);
+    // Return an empty list instead of undefined to keep UI stable
+    return [];
   }
 }
 

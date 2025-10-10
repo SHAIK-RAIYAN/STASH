@@ -86,16 +86,14 @@ export function BudgetProgress({ initialBudget, currentExpenses }) {
                   variant="ghost"
                   size="icon"
                   onClick={handleUpdateBudget}
-                  disabled={isLoading}
-                >
+                  disabled={isLoading}>
                   <Check className="h-4 w-4 text-green-500" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={handleCancel}
-                  disabled={isLoading}
-                >
+                  disabled={isLoading}>
                   <X className="h-4 w-4 text-red-500" />
                 </Button>
               </div>
@@ -103,17 +101,16 @@ export function BudgetProgress({ initialBudget, currentExpenses }) {
               <>
                 <CardDescription>
                   {initialBudget
-                    ? `$${currentExpenses.toFixed(
+                    ? `₹${currentExpenses.toFixed(
                         2
-                      )} of $${initialBudget.amount.toFixed(2)} spent`
+                      )} of ₹${initialBudget.amount.toFixed(2)} spent`
                     : "No budget set"}
                 </CardDescription>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setIsEditing(true)}
-                  className="h-6 w-6"
-                >
+                  className="h-6 w-6">
                   <Pencil className="h-3 w-3" />
                 </Button>
               </>

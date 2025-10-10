@@ -205,8 +205,7 @@ export function NoPaginationTransactionTable({ transactions }) {
             value={recurringFilter}
             onValueChange={(value) => {
               setRecurringFilter(value);
-            }}
-          >
+            }}>
             <SelectTrigger className="w-[130px]">
               <SelectValue placeholder="All Transactions" />
             </SelectTrigger>
@@ -222,8 +221,7 @@ export function NoPaginationTransactionTable({ transactions }) {
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={handleBulkDelete}
-              >
+                onClick={handleBulkDelete}>
                 <Trash className="h-4 w-4 mr-2" />
                 Delete Selected ({selectedIds.length})
               </Button>
@@ -235,8 +233,7 @@ export function NoPaginationTransactionTable({ transactions }) {
               variant="outline"
               size="icon"
               onClick={handleClearFilters}
-              title="Clear filters"
-            >
+              title="Clear filters">
               <X className="h-4 w-5" />
             </Button>
           )}
@@ -260,8 +257,7 @@ export function NoPaginationTransactionTable({ transactions }) {
               </TableHead>
               <TableHead
                 className="cursor-pointer"
-                onClick={() => handleSort("date")}
-              >
+                onClick={() => handleSort("date")}>
                 <div className="flex items-center">
                   Date
                   {sortConfig.field === "date" &&
@@ -275,8 +271,7 @@ export function NoPaginationTransactionTable({ transactions }) {
               <TableHead>Description</TableHead>
               <TableHead
                 className="cursor-pointer"
-                onClick={() => handleSort("category")}
-              >
+                onClick={() => handleSort("category")}>
                 <div className="flex items-center">
                   Category
                   {sortConfig.field === "category" &&
@@ -289,8 +284,7 @@ export function NoPaginationTransactionTable({ transactions }) {
               </TableHead>
               <TableHead
                 className="cursor-pointer text-right"
-                onClick={() => handleSort("amount")}
-              >
+                onClick={() => handleSort("amount")}>
                 <div className="flex items-center justify-end">
                   Amount
                   {sortConfig.field === "amount" &&
@@ -310,8 +304,7 @@ export function NoPaginationTransactionTable({ transactions }) {
               <TableRow>
                 <TableCell
                   colSpan={7}
-                  className="text-center text-muted-foreground"
-                >
+                  className="text-center text-muted-foreground">
                   No transactions found
                 </TableCell>
               </TableRow>
@@ -333,8 +326,7 @@ export function NoPaginationTransactionTable({ transactions }) {
                       style={{
                         background: categoryColors[transaction.category],
                       }}
-                      className="px-2 py-1 rounded text-white text-sm"
-                    >
+                      className="px-2 py-1 rounded text-white text-sm">
                       {transaction.category}
                     </span>
                   </TableCell>
@@ -344,9 +336,8 @@ export function NoPaginationTransactionTable({ transactions }) {
                       transaction.type === "EXPENSE"
                         ? "text-red-500"
                         : "text-green-500"
-                    )}
-                  >
-                    {transaction.type === "EXPENSE" ? "-" : "+"}$
+                    )}>
+                    {transaction.type === "EXPENSE" ? "-" : "+"}₹
                     {transaction.amount.toFixed(2)}
                   </TableCell>
                   <TableCell>
@@ -356,8 +347,7 @@ export function NoPaginationTransactionTable({ transactions }) {
                           <TooltipTrigger>
                             <Badge
                               variant="secondary"
-                              className="gap-1 bg-purple-100 text-purple-700 hover:bg-purple-200"
-                            >
+                              className="gap-1 bg-purple-100 text-purple-700 hover:bg-purple-200">
                               <RefreshCw className="h-3 w-3" />
                               {
                                 RECURRING_INTERVALS[
@@ -399,15 +389,13 @@ export function NoPaginationTransactionTable({ transactions }) {
                             router.push(
                               `/transaction/create?edit=${transaction.id}`
                             )
-                          }
-                        >
+                          }>
                           Edit
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           className="text-destructive"
-                          onClick={() => deleteFn([transaction.id])}
-                        >
+                          onClick={() => deleteFn([transaction.id])}>
                           Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>

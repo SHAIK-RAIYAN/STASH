@@ -3,9 +3,10 @@ import { defaultCategories } from "@/data/categories";
 import { AddTransactionForm } from "../_components/transaction-form";
 import { getTransaction } from "@/actions/transaction";
 
-export default async function AddTransactionPage({ searchParams }) {
+export default async function AddTransactionPage(props) {
   const accounts = await getUserAccounts();
-  const editId = searchParams?.edit;
+  const params = await props.searchParams;
+  const editId = params?.edit;
 
   let initialData = null;
   if (editId) {

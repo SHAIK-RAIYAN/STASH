@@ -6,6 +6,10 @@ const nextConfig = {
         protocol: "https",
         hostname: "randomuser.me",
       },
+      {
+        protocol: "https",
+        hostname: "img.clerk.com",
+      },
     ],
   },
 
@@ -13,6 +17,15 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: "5mb",
     },
+  },
+
+  // Optimize for production
+  swcMinify: true,
+  compress: true,
+
+  // Environment variables that should be available on the client
+  env: {
+    CUSTOM_KEY: process.env.CUSTOM_KEY,
   },
 };
 

@@ -118,7 +118,7 @@ const LandingPage = () => {
             <Button
               size="lg"
               className="bg-white text-blue-600 hover:bg-blue-50 animate-bounce">
-              Start Free Trial
+              Get Started
             </Button>
           </Link>
         </div>
