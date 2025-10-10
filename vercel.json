@@ -1,10 +1,13 @@
 {
   "buildCommand": "npx prisma generate && npm run build",
-  "installCommand": "npm install",
+  "installCommand": "npm install --legacy-peer-deps",
   "framework": "nextjs",
   "functions": {
     "app/api/**/*.js": {
       "maxDuration": 30
     }
+  },
+  "env": {
+    "PRISMA_GENERATE_SKIP_AUTOINSTALL": "true"
   }
 }

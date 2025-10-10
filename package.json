@@ -34,9 +34,9 @@
     "lucide-react": "^0.462.0",
     "next": "15.0.3",
     "next-themes": "^0.4.3",
-    "react": "^19.0.0-rc-66855b96-20241106",
+    "react": "^18.3.1",
     "react-day-picker": "^8.10.1",
-    "react-dom": "^19.0.0-rc-66855b96-20241106",
+    "react-dom": "^18.3.1",
     "react-hook-form": "^7.53.2",
     "react-spinners": "^0.14.1",
     "recharts": "^2.14.1",
@@ -54,5 +54,13 @@
     "prisma": "^6.0.1",
     "react-email": "3.0.3",
     "tailwindcss": "^3.4.1"
+  },
+  "overrides": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "resolutions": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }
