@@ -30,9 +30,10 @@ export function BudgetProgress({ initialBudget, currentExpenses }) {
     error,
   } = useFetch(updateBudget);
 
-  const percentUsed = initialBudget
-    ? (currentExpenses / initialBudget.amount) * 100
-    : 0;
+  const percentUsed =
+    initialBudget && initialBudget.amount
+      ? (currentExpenses / initialBudget.amount) * 100
+      : 0;
 
   const handleUpdateBudget = async () => {
     const amount = parseFloat(newBudget);
@@ -100,7 +101,7 @@ export function BudgetProgress({ initialBudget, currentExpenses }) {
             ) : (
               <>
                 <CardDescription>
-                  {initialBudget
+                  {initialBudget && initialBudget.amount
                     ? `₹${currentExpenses.toFixed(
                         2
                       )} of ₹${initialBudget.amount.toFixed(2)} spent`
@@ -119,7 +120,7 @@ export function BudgetProgress({ initialBudget, currentExpenses }) {
         </div>
       </CardHeader>
       <CardContent>
-        {initialBudget && (
+        {initialBudget && initialBudget.amount && (
           <div className="space-y-2">
             <Progress
               value={percentUsed}

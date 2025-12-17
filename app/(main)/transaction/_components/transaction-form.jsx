@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarIcon, Loader2 } from "lucide-react";
@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { createTransaction, updateTransaction } from "@/actions/transaction";
 import { transactionSchema } from "@/app/lib/schema";
 import { ReceiptScanner } from "./recipt-scanner";
+import { isValidDate } from "@/lib/date-utils";
 
 export function AddTransactionForm({
   accounts,
@@ -59,7 +60,9 @@ export function AddTransactionForm({
             description: initialData.description,
             accountId: initialData.accountId,
             category: initialData.category,
-            date: new Date(initialData.date),
+            date: isValidDate(initialData.date)
+              ? new Date(initialData.date)
+              : new Date(),
             isRecurring: initialData.isRecurring,
             ...(initialData.recurringInterval && {
               recurringInterval: initialData.recurringInterval,
@@ -94,19 +97,87 @@ export function AddTransactionForm({
     }
   };
 
-  const handleScanComplete = (scannedData) => {
-    if (scannedData) {
-      setValue("amount", scannedData.amount.toString());
-      setValue("date", new Date(scannedData.date));
+  const handleScanComplete = useCallback((scannedData) => {
+    if (!scannedData) {
+      return;
+    }
+
+    try {
+      // Get current transaction type to filter categories correctly
+      const currentType = getValues("type") || "EXPENSE";
+      const availableCategories = categories.filter(
+        (category) => category.type === currentType
+      );
+
+      // Set amount - ensure it's a valid string
+      if (scannedData.amount !== undefined && scannedData.amount !== null) {
+        const amountValue = typeof scannedData.amount === "number" 
+          ? scannedData.amount.toString() 
+          : String(scannedData.amount);
+        setValue("amount", amountValue);
+      }
+
+      // Set date - ensure it's a valid date
+      if (scannedData.date && isValidDate(scannedData.date)) {
+        setValue("date", new Date(scannedData.date));
+      }
+
+      // Set description
       if (scannedData.description) {
         setValue("description", scannedData.description);
       }
+
+      // Map category - AI returns category ID/name, need to match with actual category IDs
       if (scannedData.category) {
-        setValue("category", scannedData.category);
+        const categoryId = scannedData.category.toLowerCase().trim();
+        
+        // First, try exact match (case-insensitive) by ID
+        let matchedCategory = availableCategories.find(
+          (cat) => cat.id.toLowerCase() === categoryId
+        );
+        
+        // If no exact match, try matching by name (case-insensitive)
+        if (!matchedCategory) {
+          matchedCategory = availableCategories.find(
+            (cat) => cat.name.toLowerCase() === categoryId
+          );
+        }
+        
+        // If still no match, try partial matching
+        if (!matchedCategory) {
+          matchedCategory = availableCategories.find(
+            (cat) => 
+              cat.id.toLowerCase().includes(categoryId) ||
+              cat.name.toLowerCase().includes(categoryId) ||
+              categoryId.includes(cat.id.toLowerCase()) ||
+              categoryId.includes(cat.name.toLowerCase())
+          );
+        }
+        
+        if (matchedCategory) {
+          setValue("category", matchedCategory.id);
+        } else {
+          console.warn(`Category "${scannedData.category}" not found in available categories`);
+          // Set to "other-expense" as fallback if it's an expense, or first available category
+          if (currentType === "EXPENSE") {
+            const otherExpense = availableCategories.find(cat => cat.id === "other-expense");
+            if (otherExpense) {
+              setValue("category", otherExpense.id);
+            } else if (availableCategories.length > 0) {
+              setValue("category", availableCategories[0].id);
+            }
+          } else if (availableCategories.length > 0) {
+            setValue("category", availableCategories[0].id);
+          }
+        }
       }
+
       toast.success("Receipt scanned successfully");
+    } catch (error) {
+      console.error("Error processing scanned data:", error);
+      toast.error("Failed to populate form with scanned data");
     }
-  };
+  }, [setValue, getValues, categories]);
 
   useEffect(() => {
     if (transactionResult?.success && !transactionLoading) {
@@ -118,7 +189,7 @@ export function AddTransactionForm({
       reset();
       router.push(`/account/${transactionResult.data.accountId}`);
     }
-  }, [transactionResult, transactionLoading, editMode]);
+  }, [transactionResult, transactionLoading, editMode, reset, router]);
 
   const type = watch("type");
   const isRecurring = watch("isRecurring");
@@ -229,7 +300,11 @@ export function AddTransactionForm({
                 "w-full pl-3 text-left font-normal",
                 !date && "text-muted-foreground"
               )}>
-              {date ? format(date, "PPP") : <span>Pick a date</span>}
+              {date && !isNaN(date.getTime()) ? (
+                format(date, "PPP")
+              ) : (
+                <span>Pick a date</span>
+              )}
               <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
             </Button>
           </PopoverTrigger>

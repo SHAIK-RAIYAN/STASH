@@ -1,8 +1,7 @@
 "use client";
 
-import { ArrowUpRight, ArrowDownRight, CreditCard } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { useEffect } from "react";
 import useFetch from "@/hooks/use-fetch";
 import {
@@ -17,7 +16,7 @@ import { updateDefaultAccount } from "@/actions/account";
 import { toast } from "sonner";
 
 export function AccountCard({ account }) {
-  const { name, type, balance, id, isDefault } = account;
+  const { name, type, balance, id, isDefault } = account || {};
 
   const {
     loading: updateDefaultLoading,
@@ -64,10 +63,11 @@ export function AccountCard({ account }) {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">
-            ₹{parseFloat(balance).toFixed(2)}
+            ₹{Number(balance || 0).toFixed(2)}
           </div>
           <p className="text-xs text-muted-foreground">
-            {type.charAt(0) + type.slice(1).toLowerCase()} Account
+            {type ? type.charAt(0) + type.slice(1).toLowerCase() : "Unknown"}{" "}
+            Account
           </p>
         </CardContent>
         <CardFooter className="flex justify-between text-sm text-muted-foreground">

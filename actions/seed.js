@@ -1,12 +1,11 @@
+// Server action for seeding sample transaction data for development
 "use server";
 
-import { db } from "@/lib/prisma";
+import { auth } from "@clerk/nextjs/server";
 import { subDays } from "date-fns";
+import { db } from "@/lib/prisma";
+import { checkUser } from "@/lib/checkUser";
 
-const ACCOUNT_ID = "account-id";
-const USER_ID = "user-id";
-
-// Categories with their typical amount ranges
 const CATEGORIES = {
   INCOME: [
     { name: "salary", range: [5000, 8000] },
@@ -28,12 +27,10 @@ const CATEGORIES = {
   ],
 };
 
-// Helper to generate random amount within a range
 function getRandomAmount(min, max) {
   return Number((Math.random() * (max - min) + min).toFixed(2));
 }
 
-// Helper to get random category with amount
 function getRandomCategory(type) {
   const categories = CATEGORIES[type];
   const category = categories[Math.floor(Math.random() * categories.length)];
@@ -43,18 +40,42 @@ function getRandomCategory(type) {
 
 export async function seedTransactions() {
   try {
-    // Generate 90 days of transactions
+    const { userId } = await auth();
+    if (!userId) throw new Error("Unauthorized");
+
+    const user = await checkUser();
+    if (!user) throw new Error("User not found");
+
+    const existingAccounts = await db.account.findMany({
+      where: { userId: user.id },
+    });
+
+    let accountId;
+
+    if (existingAccounts.length === 0) {
+      const account = await db.account.create({
+        data: {
+          name: "Main Account",
+          type: "CURRENT",
+          balance: 0,
+          isDefault: true,
+          userId: user.id,
+        },
+      });
+      accountId = account.id;
+    } else {
+      accountId = existingAccounts[0].id;
+    }
+
     const transactions = [];
     let totalBalance = 0;
 
     for (let i = 90; i >= 0; i--) {
       const date = subDays(new Date(), i);
 
-      // Generate 1-3 transactions per day
       const transactionsPerDay = Math.floor(Math.random() * 3) + 1;
 
       for (let j = 0; j < transactionsPerDay; j++) {
-        // 40% chance of income, 60% chance of expense
         const type = Math.random() < 0.4 ? "INCOME" : "EXPENSE";
         const { category, amount } = getRandomCategory(type);
 
@@ -68,8 +89,8 @@ export async function seedTransactions() {
           date,
           category,
           status: "COMPLETED",
-          userId: USER_ID,
-          accountId: ACCOUNT_ID,
+          userId: user.id,
+          accountId: accountId,
           createdAt: date,
           updatedAt: date,
         };
@@ -79,28 +100,25 @@ export async function seedTransactions() {
       }
     }
 
-    // Insert transactions in batches and update account balance
     await db.$transaction(async (tx) => {
-      // Clear existing transactions
       await tx.transaction.deleteMany({
-        where: { accountId: ACCOUNT_ID },
+        where: { accountId: accountId },
       });
 
-      // Insert new transactions
       await tx.transaction.createMany({
         data: transactions,
       });
 
-      // Update account balance
       await tx.account.update({
-        where: { id: ACCOUNT_ID },
+        where: { id: accountId },
         data: { balance: totalBalance },
       });
     });
 
     return {
       success: true,
-      message: `Created ${transactions.length} transactions`,
+      message: `Created ${transactions.length} transactions for account ${accountId}`,
+      accountId: accountId,
     };
   } catch (error) {
     console.error("Error seeding transactions:", error);

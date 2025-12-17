@@ -5,6 +5,9 @@ import { TransactionTable } from "../_components/transaction-table";
 import { notFound } from "next/navigation";
 import { AccountChart } from "../_components/account-chart";
 
+// Force dynamic rendering for this page
+export const dynamic = "force-dynamic";
+
 export default async function AccountPage(props) {
   const p = await props.params;
   const accountData = await getAccountWithTransactions(p.id);
@@ -30,7 +33,7 @@ export default async function AccountPage(props) {
 
         <div className="text-right pb-2">
           <div className="text-xl sm:text-2xl font-bold">
-            ₹{parseFloat(account.balance).toFixed(2)}
+            ₹{Number(account.balance || 0).toFixed(2)}
           </div>
           <p className="text-sm text-muted-foreground">
             {account._count.transactions} Transactions

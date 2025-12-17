@@ -1,3 +1,4 @@
+// Email template component for monthly reports, budget alerts, and test notifications
 import {
   Body,
   Container,
@@ -9,7 +10,6 @@ import {
   Text,
 } from "@react-email/components";
 
-// Dummy data for preview
 const PREVIEW_DATA = {
   monthlyReport: {
     userName: "John Doe",
@@ -43,6 +43,14 @@ const PREVIEW_DATA = {
       totalExpenses: 3400,
     },
   },
+  testNotification: {
+    userName: "John Doe",
+    type: "test-notification",
+    data: {
+      message:
+        "This is a test notification to verify your email settings are working correctly.",
+    },
+  },
 };
 
 export default function EmailTemplate({
@@ -64,7 +72,6 @@ export default function EmailTemplate({
               Here&rsquo;s your financial summary for {data?.month}:
             </Text>
 
-            {/* Main Stats */}
             <Section style={styles.statsContainer}>
               <div style={styles.stat}>
                 <Text style={styles.text}>Total Income</Text>
@@ -82,7 +89,6 @@ export default function EmailTemplate({
               </div>
             </Section>
 
-            {/* Category Breakdown */}
             {data?.stats?.byCategory && (
               <Section style={styles.section}>
                 <Heading style={styles.heading}>Expenses by Category</Heading>
@@ -97,10 +103,9 @@ export default function EmailTemplate({
               </Section>
             )}
 
-            {/* AI Insights */}
             {data?.insights && (
               <Section style={styles.section}>
-                <Heading style={styles.heading}>Welth Insights</Heading>
+                <Heading style={styles.heading}>Stash Insights</Heading>
                 {data.insights.map((insight, index) => (
                   <Text key={index} style={styles.text}>
                     • {insight}
@@ -110,7 +115,7 @@ export default function EmailTemplate({
             )}
 
             <Text style={styles.footer}>
-              Thank you for using Welth. Keep tracking your finances for better
+              Thank you for using Stash. Keep tracking your finances for better
               financial health!
             </Text>
           </Container>
@@ -120,18 +125,36 @@ export default function EmailTemplate({
   }
 
   if (type === "budget-alert") {
+    const percentageUsed = data?.percentageUsed || 0;
+    const threshold = data?.threshold || "50%";
+    const alertLevel = data?.alertLevel || "warning";
+    
+    let title = "Budget Alert";
+    let message = `You've used ${percentageUsed.toFixed(1)}% of your monthly budget.`;
+    
+    if (alertLevel === "critical") {
+      title = "🚨 CRITICAL: Budget Exceeded";
+      message = `⚠️ Your spending has exceeded your budget! You've used ${percentageUsed.toFixed(1)}% of your monthly budget.`;
+    } else if (alertLevel === "full") {
+      title = "⚠️ Budget Fully Used";
+      message = `You've reached 100% of your monthly budget.`;
+    } else if (alertLevel === "high") {
+      title = "⚠️ Budget Warning";
+      message = `You've used ${percentageUsed.toFixed(1)}% of your monthly budget.`;
+    } else {
+      title = "📊 Budget Milestone";
+      message = `You've reached the ${threshold} milestone of your monthly budget.`;
+    }
+
     return (
       <Html>
         <Head />
-        <Preview>Budget Alert</Preview>
+        <Preview>{title}</Preview>
         <Body style={styles.body}>
           <Container style={styles.container}>
-            <Heading style={styles.title}>Budget Alert</Heading>
+            <Heading style={styles.title}>{title}</Heading>
             <Text style={styles.text}>Hello {userName},</Text>
-            <Text style={styles.text}>
-              You&rsquo;ve used {data?.percentageUsed.toFixed(1)}% of your
-              monthly budget.
-            </Text>
+            <Text style={styles.text}>{message}</Text>
             <Section style={styles.statsContainer}>
               <div style={styles.stat}>
                 <Text style={styles.text}>Budget Amount</Text>
@@ -144,10 +167,140 @@ export default function EmailTemplate({
               <div style={styles.stat}>
                 <Text style={styles.text}>Remaining</Text>
                 <Text style={styles.heading}>
-                  ₹{data?.budgetAmount - data?.totalExpenses}
+                  ₹{Math.max(0, data?.budgetAmount - data?.totalExpenses).toFixed(2)}
                 </Text>
               </div>
             </Section>
+            {data?.accountName && (
+              <Text style={styles.text}>
+                Account: {data.accountName}
+              </Text>
+            )}
+          </Container>
+        </Body>
+      </Html>
+    );
+  }
+
+  if (type === "high-value-transaction") {
+    return (
+      <Html>
+        <Head />
+        <Preview>🚨 High Value Transaction Alert</Preview>
+        <Body style={styles.body}>
+          <Container style={styles.container}>
+            <Heading style={styles.title}>🚨 High Value Transaction Alert</Heading>
+            <Text style={styles.text}>Hello {userName},</Text>
+            <Text style={styles.text}>
+              We detected a high-value expense transaction on your account.
+            </Text>
+            <Section style={styles.statsContainer}>
+              <div style={styles.stat}>
+                <Text style={styles.text}>Amount</Text>
+                <Text style={styles.heading}>₹{data?.amount}</Text>
+              </div>
+              <div style={styles.stat}>
+                <Text style={styles.text}>Description</Text>
+                <Text style={styles.text}>{data?.description || "N/A"}</Text>
+              </div>
+              <div style={styles.stat}>
+                <Text style={styles.text}>Category</Text>
+                <Text style={styles.text}>{data?.category || "N/A"}</Text>
+              </div>
+              <div style={styles.stat}>
+                <Text style={styles.text}>Date</Text>
+                <Text style={styles.text}>{data?.date || "N/A"}</Text>
+              </div>
+              {data?.accountName && (
+                <div style={styles.stat}>
+                  <Text style={styles.text}>Account</Text>
+                  <Text style={styles.text}>{data.accountName}</Text>
+                </div>
+              )}
+            </Section>
+            <Text style={styles.footer}>
+              If you didn't make this transaction, please contact support immediately.
+            </Text>
+          </Container>
+        </Body>
+      </Html>
+    );
+  }
+
+  if (type === "welcome-email") {
+    return (
+      <Html>
+        <Head />
+        <Preview>Welcome to STASH Finance App</Preview>
+        <Body style={styles.body}>
+          <Container style={styles.container}>
+            <Heading style={styles.title}>Welcome to STASH! 🎉</Heading>
+            <Text style={styles.text}>Hello {userName},</Text>
+            <Text style={styles.text}>
+              Thank you for creating your account with STASH. We're excited to help you manage your finances better!
+            </Text>
+            <Section style={styles.section}>
+              <Heading style={styles.heading}>Getting Started</Heading>
+              <Text style={styles.text}>
+                • Track your income and expenses
+              </Text>
+              <Text style={styles.text}>
+                • Set up budgets and get alerts
+              </Text>
+              <Text style={styles.text}>
+                • Scan receipts automatically with AI
+              </Text>
+              <Text style={styles.text}>
+                • Get insights into your spending patterns
+              </Text>
+            </Section>
+            {data?.accountName && (
+              <Section style={styles.statsContainer}>
+                <div style={styles.stat}>
+                  <Text style={styles.text}>Account Created</Text>
+                  <Text style={styles.heading}>{data.accountName}</Text>
+                </div>
+                {data?.initialBalance !== undefined && (
+                  <div style={styles.stat}>
+                    <Text style={styles.text}>Initial Balance</Text>
+                    <Text style={styles.heading}>₹{data.initialBalance}</Text>
+                  </div>
+                )}
+              </Section>
+            )}
+            <Text style={styles.footer}>
+              Start tracking your finances today and take control of your financial future!
+            </Text>
+          </Container>
+        </Body>
+      </Html>
+    );
+  }
+
+  if (type === "test-notification") {
+    return (
+      <Html>
+        <Head />
+        <Preview>Test Notification - Stash Finance App</Preview>
+        <Body style={styles.body}>
+          <Container style={styles.container}>
+            <Heading style={styles.title}>Test Notification</Heading>
+            <Text style={styles.text}>Hello {userName},</Text>
+            <Text style={styles.text}>
+              {data?.message ||
+                "This is a test notification to verify your email settings are working correctly."}
+            </Text>
+            <Section style={styles.statsContainer}>
+              <div style={styles.stat}>
+                <Text style={styles.text}>
+                  ✅ Email notifications are working properly
+                </Text>
+              </div>
+            </Section>
+            <Text style={styles.footer}>
+              Thank you for using <Stash></Stash>. Your notification settings are
+              configured correctly!
+            </Text>
           </Container>
         </Body>
       </Html>

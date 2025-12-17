@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   PieChart,
   Pie,
@@ -9,7 +9,6 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { format } from "date-fns";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 
 import {
@@ -21,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { safeFormatDate, isValidDate } from "@/lib/date-utils";
 
 const COLORS = [
   "#FF6B6B",
@@ -32,49 +32,90 @@ const COLORS = [
   "#9FA8DA",
 ];
 
-export function DashboardOverview({ accounts, transactions }) {
+export function DashboardOverview({ accounts = [], transactions = [] }) {
   const [selectedAccountId, setSelectedAccountId] = useState(
     accounts.find((a) => a.isDefault)?.id || accounts[0]?.id
   );
+  const [mounted, setMounted] = useState(false);
+
+  // Prevent hydration mismatch by only setting mounted state after client-side render
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Filter transactions for selected account
-  const accountTransactions = transactions.filter(
-    (t) => t.accountId === selectedAccountId
-  );
+  const accountTransactions = useMemo(() => {
+    return transactions.filter((t) => t.accountId === selectedAccountId);
+  }, [transactions, selectedAccountId]);
 
   // Get recent transactions (last 5)
-  const recentTransactions = accountTransactions
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .slice(0, 5);
+  const recentTransactions = useMemo(() => {
+    if (!mounted) return [];
+    
+    return accountTransactions
+      .filter((t) => {
+        // Handle both Date objects and ISO strings
+        if (!t.date) return false;
+        if (t.date instanceof Date) return !isNaN(t.date.getTime());
+        return isValidDate(t.date);
+      })
+      .sort((a, b) => {
+        // Handle both Date objects and ISO strings
+        const dateA = a.date instanceof Date ? a.date : new Date(a.date);
+        const dateB = b.date instanceof Date ? b.date : new Date(b.date);
+        return dateB.getTime() - dateA.getTime();
+      })
+      .slice(0, 5);
+  }, [accountTransactions, mounted]);
 
   // Calculate expense breakdown for current month
-  const currentDate = new Date();
-  const currentMonthExpenses = accountTransactions.filter((t) => {
-    const transactionDate = new Date(t.date);
-    return (
-      t.type === "EXPENSE" &&
-      transactionDate.getMonth() === currentDate.getMonth() &&
-      transactionDate.getFullYear() === currentDate.getFullYear()
-    );
-  });
+  const currentMonthExpenses = useMemo(() => {
+    if (!mounted) return [];
+    
+    const currentDate = new Date();
+    return accountTransactions.filter((t) => {
+      if (t.type !== "EXPENSE") return false;
+      
+      // Handle both Date objects and ISO strings
+      let transactionDate;
+      if (t.date instanceof Date) {
+        transactionDate = t.date;
+      } else if (isValidDate(t.date)) {
+        transactionDate = new Date(t.date);
+      } else {
+        return false;
+      }
+      
+      if (isNaN(transactionDate.getTime())) return false;
+      
+      return (
+        transactionDate.getMonth() === currentDate.getMonth() &&
+        transactionDate.getFullYear() === currentDate.getFullYear()
+      );
+    });
+  }, [accountTransactions, mounted]);
 
   // Group expenses by category
-  const expensesByCategory = currentMonthExpenses.reduce((acc, transaction) => {
-    const category = transaction.category;
-    if (!acc[category]) {
-      acc[category] = 0;
-    }
-    acc[category] += transaction.amount;
-    return acc;
-  }, {});
+  const expensesByCategory = useMemo(() => {
+    return currentMonthExpenses.reduce((acc, transaction) => {
+      const category = transaction.category;
+      if (!acc[category]) {
+        acc[category] = 0;
+      }
+      acc[category] += Number(transaction.amount || 0);
+      return acc;
+    }, {});
+  }, [currentMonthExpenses]);
 
   // Format data for pie chart
-  const pieChartData = Object.entries(expensesByCategory).map(
-    ([category, amount]) => ({
-      name: category,
-      value: amount,
-    })
-  );
+  const pieChartData = useMemo(() => {
+    return Object.entries(expensesByCategory).map(
+      ([category, amount]) => ({
+        name: category,
+        value: amount,
+      })
+    );
+  }, [expensesByCategory]);
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -115,7 +156,7 @@ export function DashboardOverview({ accounts, transactions }) {
                       {transaction.description || "Untitled Transaction"}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {format(new Date(transaction.date), "PP")}
+                      {safeFormatDate(transaction.date, "PP")}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -131,7 +172,7 @@ export function DashboardOverview({ accounts, transactions }) {
                       ) : (
                         <ArrowUpRight className="mr-1 h-4 w-4" />
                       )}
-                      ₹{transaction.amount.toFixed(2)}
+                      ₹{Number(transaction.amount || 0).toFixed(2)}
                     </div>
                   </div>
                 </div>
@@ -165,7 +206,7 @@ export function DashboardOverview({ accounts, transactions }) {
                     fill="#8884d8"
                     dataKey="value"
                     label={({ name, value }) =>
-                      `${name}: ₹${value.toFixed(2)}`
+                      `${name}: ₹${Number(value || 0).toFixed(2)}`
                     }>
                     {pieChartData.map((entry, index) => (
                       <Cell
@@ -175,7 +216,7 @@ export function DashboardOverview({ accounts, transactions }) {
                     ))}
                   </Pie>
                   <Tooltip
-                    formatter={(value) => `₹${value.toFixed(2)}`}
+                    formatter={(value) => `₹${Number(value || 0).toFixed(2)}`}
                     contentStyle={{
                       backgroundColor: "hsl(var(--popover))",
                       border: "1px solid hsl(var(--border))",

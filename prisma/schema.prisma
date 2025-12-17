@@ -17,6 +17,7 @@ model User {
   transactions  Transaction[]
   accounts      Account[]
   budgets       Budget[]
+  notifications NotificationSettings?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -78,8 +79,37 @@ model Budget {
   @@map("budgets")
 }
 
+model NotificationSettings {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Email notification preferences
+  emailNotifications    Boolean  @default(true)
+  budgetAlerts          Boolean  @default(true)
+  monthlyReports        Boolean  @default(true)
+  transactionAlerts     Boolean  @default(false)
+  lowBalanceAlerts      Boolean  @default(true)
+  weeklyReports         Boolean  @default(false)
+  
+  // Alert thresholds
+  budgetAlertThreshold  Int      @default(80) // Percentage
+  lowBalanceThreshold   Decimal  @default(100) // Amount in currency
+  
+  // Frequency settings
+  reportFrequency       String   @default("MONTHLY") // MONTHLY, WEEKLY, DAILY
+  alertFrequency        String   @default("REALTIME") // REALTIME, DAILY, WEEKLY
+  
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@map("notification_settings")
+}
+
 // Enums converted to strings for SQLite compatibility
 // TransactionType: "INCOME" | "EXPENSE"
 // AccountType: "CURRENT" | "SAVINGS"  
 // TransactionStatus: "PENDING" | "COMPLETED" | "FAILED"
 // RecurringInterval: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY"
+// ReportFrequency: "DAILY" | "WEEKLY" | "MONTHLY"
+// AlertFrequency: "REALTIME" | "DAILY" | "WEEKLY"

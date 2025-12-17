@@ -6,6 +6,9 @@ import {
   generateMonthlyReports,
   processRecurringTransaction,
   triggerRecurringTransactions,
+  testBudgetAlerts,
+  checkHighValueTransaction,
+  sendWelcomeEmail,
 } from "@/lib/inngest/function";
 
 export const { GET, POST, PUT } = serve({
@@ -15,5 +18,8 @@ export const { GET, POST, PUT } = serve({
     triggerRecurringTransactions,
     generateMonthlyReports,
     checkBudgetAlerts,
+    testBudgetAlerts,
+    checkHighValueTransaction,
+    sendWelcomeEmail,
   ],
 });

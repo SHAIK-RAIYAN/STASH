@@ -1,32 +1,26 @@
+// Server actions for transaction management including receipt scanning with AI
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
-import { db } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import aj from "@/lib/arcjet";
+import { checkUser } from "@/lib/checkUser";
+import { inngest } from "@/lib/inngest/client";
+import { db } from "@/lib/prisma";
+import { deepSerialize } from "@/lib/serialization";
 import { request } from "@arcjet/next";
+import { auth } from "@clerk/nextjs/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import { revalidatePath } from "next/cache";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-const serializeAmount = (obj) => ({
-  ...obj,
-  amount: obj.amount.toNumber(),
-});
-
-// Create Transaction
 export async function createTransaction(data) {
   try {
     const { userId } = await auth();
     if (!userId) throw new Error("Unauthorized");
 
-    // Get request data for ArcJet
     const req = await request();
 
-    // Check rate limit
     const decision = await aj.protect(req, {
       userId,
-      requested: 1, // Specify how many tokens to consume
+      requested: 1,
     });
 
     if (decision.isDenied()) {
@@ -46,10 +40,7 @@ export async function createTransaction(data) {
       throw new Error("Request blocked");
     }
 
-    const user = await db.user.findUnique({
-      where: { clerkUserId: userId },
-    });
-
+    const user = await checkUser();
     if (!user) {
       throw new Error("User not found");
     }
@@ -65,11 +56,9 @@ export async function createTransaction(data) {
       throw new Error("Account not found");
     }
 
-    // Calculate new balance
     const balanceChange = data.type === "EXPENSE" ? -data.amount : data.amount;
     const newBalance = account.balance.toNumber() + balanceChange;
 
-    // Create transaction and update account balance
     const transaction = await db.$transaction(async (tx) => {
       const newTransaction = await tx.transaction.create({
         data: {
@@ -93,7 +82,25 @@ export async function createTransaction(data) {
     revalidatePath("/dashboard");
     revalidatePath(`/account/${transaction.accountId}`);
 
-    return { success: true, data: serializeAmount(transaction) };
+    const serializedTransaction = deepSerialize(transaction);
+
+    try {
+      await inngest.send({
+        name: "transaction/created",
+        data: {
+          transaction: serializedTransaction,
+          userId: user.id,
+        },
+      });
+      console.log(
+        "[Transaction] Event sent to Inngest for transaction:",
+        transaction.id
+      );
+    } catch (error) {
+      console.error("[Transaction] Failed to send Inngest event:", error);
+    }
+
+    return { success: true, data: serializedTransaction };
   } catch (error) {
     throw new Error(error.message);
   }
@@ -118,7 +125,7 @@ export async function getTransaction(id) {
 
   if (!transaction) throw new Error("Transaction not found");
 
-  return serializeAmount(transaction);
+  return deepSerialize(transaction);
 }
 
 export async function updateTransaction(id, data) {
@@ -132,7 +139,6 @@ export async function updateTransaction(id, data) {
 
     if (!user) throw new Error("User not found");
 
-    // Get original transaction to calculate balance change
     const originalTransaction = await db.transaction.findUnique({
       where: {
         id,
@@ -145,7 +151,6 @@ export async function updateTransaction(id, data) {
 
     if (!originalTransaction) throw new Error("Transaction not found");
 
-    // Calculate balance changes
     const oldBalanceChange =
       originalTransaction.type === "EXPENSE"
         ? -originalTransaction.amount.toNumber()
@@ -156,7 +161,6 @@ export async function updateTransaction(id, data) {
 
     const netBalanceChange = newBalanceChange - oldBalanceChange;
 
-    // Update transaction and account balance in a transaction
     const transaction = await db.$transaction(async (tx) => {
       const updated = await tx.transaction.update({
         where: {
@@ -172,7 +176,6 @@ export async function updateTransaction(id, data) {
         },
       });
 
-      // Update account balance
       await tx.account.update({
         where: { id: data.accountId },
         data: {
@@ -188,22 +191,18 @@ export async function updateTransaction(id, data) {
     revalidatePath("/dashboard");
     revalidatePath(`/account/${data.accountId}`);
 
-    return { success: true, data: serializeAmount(transaction) };
+    return { success: true, data: deepSerialize(transaction) };
   } catch (error) {
     throw new Error(error.message);
   }
 }
 
-// Get User Transactions
 export async function getUserTransactions(query = {}) {
   try {
     const { userId } = await auth();
     if (!userId) throw new Error("Unauthorized");
 
-    const user = await db.user.findUnique({
-      where: { clerkUserId: userId },
-    });
-
+    const user = await checkUser();
     if (!user) {
       throw new Error("User not found");
     }
@@ -221,50 +220,61 @@ export async function getUserTransactions(query = {}) {
       },
     });
 
-    return { success: true, data: transactions };
+    return { success: true, data: transactions.map(deepSerialize) };
   } catch (error) {
     throw new Error(error.message);
   }
 }
 
-// Scan Receipt
-export async function scanReceipt(file) {
+export async function scanReceipt(filePayload) {
+  const prompt = `Analyze this receipt image and extract the following information in JSON format:
+- Total amount (as a number, e.g., 25.50)
+- Date (in ISO format: YYYY-MM-DD)
+- Description or items purchased (brief summary)
+- Merchant/store name
+- Suggested category (must be one of these exact IDs: housing,transportation,groceries,utilities,entertainment,food,shopping,healthcare,education,personal,travel,insurance,gifts,bills,other-expense)
+
+CRITICAL: Do not include markdown formatting, backticks, or 'json' labels. Return raw JSON only. Do not wrap the response in code blocks.
+
+Respond with valid JSON in this exact format:
+{
+  "amount": 25.50,
+  "date": "2024-01-15",
+  "description": "string",
+  "merchantName": "string",
+  "category": "food"
+}
+
+If it's not a receipt, return an empty object: {}`;
+
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error(
+      "Receipt scanning is not configured. Please contact support."
+    );
+  }
+
+  const apiKeyPrefix = process.env.GEMINI_API_KEY.substring(0, 4);
+  console.log(`[DEBUG] GEMINI_API_KEY prefix: ${apiKeyPrefix}...`);
+  console.log(
+    `[DEBUG] GEMINI_API_KEY length: ${process.env.GEMINI_API_KEY.length}`
+  );
+
+  if (!filePayload?.base64 || !filePayload?.mimeType) {
+    throw new Error("Invalid image file. Please try again.");
+  }
+
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+  console.log(`[DEBUG] Using model: gemini-2.5-flash`);
+
   try {
-    // Use a stable Gemini model name compatible with the current API
-    const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash-latest",
-    });
-
-    // Convert File to ArrayBuffer
-    const arrayBuffer = await file.arrayBuffer();
-    // Convert ArrayBuffer to Base64
-    const base64String = Buffer.from(arrayBuffer).toString("base64");
-
-    const prompt = `
-      Analyze this receipt image and extract the following information in JSON format:
-      - Total amount (just the number)
-      - Date (in ISO format)
-      - Description or items purchased (brief summary)
-      - Merchant/store name
-      - Suggested category (one of: housing,transportation,groceries,utilities,entertainment,food,shopping,healthcare,education,personal,travel,insurance,gifts,bills,other-expense )
-      
-      Only respond with valid JSON in this exact format:
-      {
-        "amount": number,
-        "date": "ISO date string",
-        "description": "string",
-        "merchantName": "string",
-        "category": "string"
-      }
-
-      If its not a recipt, return an empty object
-    `;
-
     const result = await model.generateContent([
       {
         inlineData: {
-          data: base64String,
-          mimeType: file.type,
+          data: filePayload.base64,
+          mimeType: filePayload.mimeType,
         },
       },
       prompt,
@@ -272,28 +282,19 @@ export async function scanReceipt(file) {
 
     const response = await result.response;
     const text = response.text();
-    const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
 
-    try {
-      const data = JSON.parse(cleanedText);
-      return {
-        amount: parseFloat(data.amount),
-        date: new Date(data.date),
-        description: data.description,
-        category: data.category,
-        merchantName: data.merchantName,
-      };
-    } catch (parseError) {
-      console.error("Error parsing JSON response:", parseError);
-      throw new Error("Invalid response format from Gemini");
-    }
+    const data = extractJSONFromResponse(text);
+    return validateReceiptData(data);
   } catch (error) {
-    console.error("Error scanning receipt:", error);
-    throw new Error("Failed to scan receipt");
+    console.error("[DEBUG] SCAN RECEIPT ERROR:", error.message);
+    console.error("[DEBUG] Error stack:", error.stack);
+    console.error("[DEBUG] Full error object:", error);
+
+    const errorMessage = error.message || String(error);
+    throw new Error(errorMessage);
   }
 }
 
-// Helper function to calculate next recurring date
 function calculateNextRecurringDate(startDate, interval) {
   const date = new Date(startDate);
 
@@ -313,4 +314,61 @@ function calculateNextRecurringDate(startDate, interval) {
   }
 
   return date;
+}
+
+function extractJSONFromResponse(text) {
+  if (!text || typeof text !== "string") {
+    throw new Error("Invalid response text");
+  }
+
+  let cleaned = text
+    .trim()
+    .replace(/```(?:json|JSON)?\s*/g, "")
+    .replace(/```\s*/g, "")
+    .trim();
+
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+
+  if (firstBrace === -1 || lastBrace === -1 || firstBrace >= lastBrace) {
+    throw new Error("No valid JSON object found in response");
+  }
+
+  const jsonText = cleaned.substring(firstBrace, lastBrace + 1);
+
+  try {
+    return JSON.parse(jsonText);
+  } catch (parseError) {
+    throw new Error(`Failed to parse JSON: ${parseError.message}`);
+  }
+}
+
+function validateReceiptData(data) {
+  if (!data || typeof data !== "object" || Object.keys(data).length === 0) {
+    throw new Error("Receipt not detected in image");
+  }
+
+  const amount = parseFloat(data.amount);
+  if (isNaN(amount) || amount <= 0) {
+    throw new Error("Invalid amount extracted from receipt");
+  }
+
+  const date = data.date ? new Date(data.date) : new Date();
+  if (isNaN(date.getTime())) {
+    throw new Error("Invalid date extracted from receipt");
+  }
+
+  const description =
+    typeof data.description === "string" ? data.description : "";
+  const category = typeof data.category === "string" ? data.category : "";
+  const merchantName =
+    typeof data.merchantName === "string" ? data.merchantName : "";
+
+  return {
+    amount,
+    date,
+    description,
+    category,
+    merchantName,
+  };
 }

@@ -1,18 +1,18 @@
+// Server actions for budget management and expense tracking
 "use server";
 
-import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { db } from "@/lib/prisma";
+import { checkUser } from "@/lib/checkUser";
+import { deepSerialize } from "@/lib/serialization";
 
 export async function getCurrentBudget(accountId) {
   try {
     const { userId } = await auth();
     if (!userId) throw new Error("Unauthorized");
 
-    const user = await db.user.findUnique({
-      where: { clerkUserId: userId },
-    });
-
+    const user = await checkUser();
     if (!user) {
       throw new Error("User not found");
     }
@@ -23,7 +23,6 @@ export async function getCurrentBudget(accountId) {
       },
     });
 
-    // Get current month's expenses
     const currentDate = new Date();
     const startOfMonth = new Date(
       currentDate.getFullYear(),
@@ -52,7 +51,7 @@ export async function getCurrentBudget(accountId) {
     });
 
     return {
-      budget: budget ? { ...budget, amount: budget.amount.toNumber() } : null,
+      budget: budget ? deepSerialize(budget) : null,
       currentExpenses: expenses._sum.amount
         ? expenses._sum.amount.toNumber()
         : 0,
@@ -74,7 +73,6 @@ export async function updateBudget(amount) {
 
     if (!user) throw new Error("User not found");
 
-    // Update or create budget
     const budget = await db.budget.upsert({
       where: {
         userId: user.id,
@@ -91,7 +89,7 @@ export async function updateBudget(amount) {
     revalidatePath("/dashboard");
     return {
       success: true,
-      data: { ...budget, amount: budget.amount.toNumber() },
+      data: deepSerialize(budget),
     };
   } catch (error) {
     console.error("Error updating budget:", error);

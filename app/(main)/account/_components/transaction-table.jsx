@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Clock,
 } from "lucide-react";
-import { format } from "date-fns";
 import { toast } from "sonner";
 
 import {
@@ -54,6 +53,7 @@ import { bulkDeleteTransactions } from "@/actions/account";
 import useFetch from "@/hooks/use-fetch";
 import { BarLoader } from "react-spinners";
 import { useRouter } from "next/navigation";
+import { safeFormatDate, isValidDate } from "@/lib/date-utils";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -107,7 +107,9 @@ export function TransactionTable({ transactions }) {
 
       switch (sortConfig.field) {
         case "date":
-          comparison = new Date(a.date) - new Date(b.date);
+          const dateA = isValidDate(a.date) ? new Date(a.date) : new Date(0);
+          const dateB = isValidDate(b.date) ? new Date(b.date) : new Date(0);
+          comparison = dateA - dateB;
           break;
         case "amount":
           comparison = a.amount - b.amount;
@@ -348,7 +350,7 @@ export function TransactionTable({ transactions }) {
                     />
                   </TableCell>
                   <TableCell>
-                    {format(new Date(transaction.date), "PP")}
+                    {safeFormatDate(transaction.date, "PP")}
                   </TableCell>
                   <TableCell>{transaction.description}</TableCell>
                   <TableCell className="capitalize">
@@ -390,8 +392,8 @@ export function TransactionTable({ transactions }) {
                             <div className="text-sm">
                               <div className="font-medium">Next Date:</div>
                               <div>
-                                {format(
-                                  new Date(transaction.nextRecurringDate),
+                                {safeFormatDate(
+                                  transaction.nextRecurringDate,
                                   "PPP"
                                 )}
                               </div>
